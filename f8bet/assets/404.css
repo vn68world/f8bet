@@ -1,0 +1,8 @@
+.not-found-page{display:grid;min-height:clamp(420px,58vh,680px);place-items:center;padding:64px 20px;background-color:#fff;background-image:radial-gradient(circle,rgba(58,145,205,.055) 1px,transparent 1.5px),radial-gradient(ellipse 48% 42% at 50% 0,rgba(158,214,248,.24),transparent 76%);background-size:34px 34px,auto}
+.not-found-content{width:min(760px,100%);padding:36px 24px;text-align:center}
+.not-found-code{margin:0;color:#b9e8fc;font-size:clamp(92px,18vw,180px);font-weight:900;letter-spacing:.04em;line-height:.9;text-shadow:0 8px 24px rgba(18,84,160,.13)}
+.not-found-content h1{margin:22px 0 12px;color:#084acb;font-size:clamp(28px,4vw,42px);font-weight:800;line-height:1.2}
+.not-found-message{max-width:580px;margin:0 auto 28px;color:#405f76;font-size:clamp(15px,2vw,18px);line-height:1.8}
+.not-found-home{display:inline-flex;min-height:48px;align-items:center;justify-content:center;padding:0 26px;border:1px solid #0754b8;border-radius:14px;background:#0754de;color:#fff;font-weight:800;text-decoration:none;box-shadow:0 7px 18px rgba(7,84,222,.18);transition:background-color .2s,color .2s,transform .2s,box-shadow .2s}
+.not-found-home:hover,.not-found-home:focus-visible{transform:translateY(-2px);background:#e6b82a;color:#084acb;box-shadow:0 9px 22px rgba(7,84,222,.22);outline:3px solid rgba(230,184,42,.28);outline-offset:3px}
+@media(max-width:680px){.not-found-page{min-height:440px;padding:38px 18px}.not-found-content{padding:24px 8px}.not-found-code{font-size:clamp(88px,25vw,138px)}.not-found-content h1{margin-top:18px}.not-found-message{margin-bottom:24px}}

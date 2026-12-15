@@ -1,0 +1,112 @@
+(() => {
+  const siteheader = document.querySelector('.site-header');
+  const navband = document.querySelector('.nav-band');
+  const spacer = document.querySelector('.header-spacer');
+  const backtotop = document.querySelector('.back-to-top');
+  const mobilelayout = window.matchMedia('(max-width: 760px)');
+  let stickymode = mobilelayout.matches ? 'mobile' : 'desktop';
+  let stickystart = 0;
+  const measurestickystart = () => {
+    if (!siteheader || !navband) return;
+    stickymode = mobilelayout.matches ? 'mobile' : 'desktop';
+    siteheader.classList.remove('is-floating');
+    navband.classList.remove('is-floating');
+    if (spacer) spacer.style.height = '0px';
+    stickystart = siteheader.getBoundingClientRect().bottom + window.scrollY;
+  };
+  const updatescrollcontrols = () => {
+    const currentmode = mobilelayout.matches ? 'mobile' : 'desktop';
+    if (currentmode !== stickymode) measurestickystart();
+    const currentscrolly = window.scrollY;
+    const active = currentscrolly >= stickystart && stickystart > 0;
+    if (siteheader && navband) {
+      siteheader.classList.toggle('is-floating', active);
+      navband.classList.remove('is-floating');
+      if (spacer) spacer.style.height = active ? `${siteheader.offsetHeight}px` : '0px';
+    }
+    if (backtotop) backtotop.classList.toggle('is-visible', currentscrolly > 300);
+  };
+  if (siteheader && navband) {
+    measurestickystart();
+    window.addEventListener('scroll', updatescrollcontrols, { passive: true });
+    const refreshstickycontrols = () => {
+      measurestickystart();
+      updatescrollcontrols();
+    };
+    window.addEventListener('resize', refreshstickycontrols);
+    mobilelayout.addEventListener?.('change', refreshstickycontrols);
+    updatescrollcontrols();
+  }
+  backtotop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+  document.querySelectorAll('.category-shortcuts').forEach((section) => {
+    const viewport = section.querySelector('.category-card-viewport');
+    const cards = section.querySelector('.category-card-grid');
+    const previous = section.querySelector('.category-carousel-prev');
+    const next = section.querySelector('.category-carousel-next');
+    if (!viewport || !cards || !previous || !next) return;
+    const updatebuttons = () => {
+      const maxscroll = viewport.scrollWidth - viewport.clientWidth;
+      previous.disabled = viewport.scrollLeft <= 2;
+      next.disabled = viewport.scrollLeft >= maxscroll - 2;
+    };
+    const scrollonecard = (direction) => {
+      const firstcard = cards.querySelector('.category-card-link');
+      const gap = Number.parseFloat(getComputedStyle(cards).columnGap) || 0;
+      const step = (firstcard?.getBoundingClientRect().width || viewport.clientWidth / 3) + gap;
+      viewport.scrollBy({ left: direction * step, behavior: 'smooth' });
+    };
+    previous.addEventListener('click', () => scrollonecard(-1));
+    next.addEventListener('click', () => scrollonecard(1));
+    viewport.addEventListener('scroll', updatebuttons, { passive: true });
+    window.addEventListener('resize', updatebuttons);
+    updatebuttons();
+  });
+
+  const rain = document.querySelector('.gift-rain');
+  const reducemotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (rain && !reducemotion) {
+    const count = window.matchMedia('(max-width: 600px)').matches ? 6 : 10;
+    for (let i = 0; i < count; i += 1) {
+      const gift = document.createElement('span');
+      gift.className = 'falling-gift';
+      gift.style.setProperty('--left', `${Math.random() * 96 + 2}%`);
+      const drift = Math.round(Math.random() * 48 - 24);
+      gift.style.setProperty('--duration', `${8.5 + Math.random() * 6.5}s`);
+      gift.style.setProperty('--delay', `${-Math.random() * 15}s`);
+      gift.style.setProperty('--drift-one', `${drift}px`);
+      gift.style.setProperty('--drift-two', `${Math.round(Math.random() * 56 - 28)}px`);
+      gift.style.setProperty('--drift-three', `${Math.round(Math.random() * 44 - 22)}px`);
+      gift.style.setProperty('--size', `${32 + Math.random() * 26}px`);
+      gift.style.setProperty('--opacity', `${0.72 + Math.random() * 0.25}`);
+      gift.style.setProperty('--hue', `${Math.round(Math.random() * 76 - 38)}deg`);
+      gift.style.setProperty('--tilt-one', `${Math.round(Math.random() * 28 - 14)}deg`);
+      gift.style.setProperty('--tilt-two', `${Math.round(Math.random() * 34 - 17)}deg`);
+      gift.style.setProperty('--tilt-three', `${Math.round(Math.random() * 20 - 10)}deg`);
+      rain.append(gift);
+    }
+  }
+
+  const button = document.querySelector('.menu-toggle');
+  const nav = document.querySelector('.main-nav');
+  if (!button || !nav) return;
+  button.addEventListener('click', () => {
+    const open = nav.classList.toggle('open');
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? 'Đóng menu' : 'Mở menu');
+  });
+  nav.addEventListener('click', (event) => {
+    if (event.target.closest('a')) {
+      nav.classList.remove('open');
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', 'Mở menu');
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && nav.classList.contains('open')) {
+      nav.classList.remove('open');
+      button.setAttribute('aria-expanded', 'false');
+      button.focus();
+    }
+  });
+})();

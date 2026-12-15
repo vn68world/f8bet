@@ -1,0 +1,10 @@
+.content-wrap{margin-bottom:30px}
+.category-shortcuts{position:relative;left:50%;width:min(1600px,86vw);margin:0 0 54px;transform:translateX(-50%)}
+.category-card-viewport{width:100%}
+.category-card-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;gap:clamp(14px,2.5vw,52px)}
+.category-card-link{display:block;width:100%;overflow:hidden;padding:3px;border:2px solid #afc4ff;border-radius:22px;background:#fff;box-shadow:0 0 14px 2px rgba(101,153,255,.28);line-height:0;transition:transform .28s ease,box-shadow .28s ease}
+.category-card-link img{display:block;width:100%;height:auto;aspect-ratio:392/488;object-fit:contain;border-radius:15px}
+.category-card-link:hover,.category-card-link:focus-visible{transform:translateY(-5px);box-shadow:0 0 19px 4px rgba(81,143,255,.38);outline:0}
+.category-carousel-button{display:none}
+@media(max-width:900px){.category-card-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}.category-shortcuts{width:min(760px,92vw)}}
+@media(max-width:680px){.content-wrap{margin-bottom:24px}.category-shortcuts{width:92vw;margin-bottom:34px}.category-card-viewport{overflow-x:auto;overscroll-behavior-x:contain;scroll-behavior:smooth;scrollbar-width:none;scroll-snap-type:x mandatory}.category-card-viewport::-webkit-scrollbar{display:none}.category-card-grid{width:100%;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 28px)/3);gap:14px}.category-card-link{padding:2px;border-width:1.5px;border-radius:16px;scroll-snap-align:start}.category-card-link img{border-radius:11px}.category-carousel-button{position:absolute;z-index:2;top:50%;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #75b8e5;border-radius:50%;background:rgba(255,255,255,.94);color:#0754b8;box-shadow:0 3px 10px #164e8a30;transform:translateY(-50%);cursor:pointer}.category-carousel-prev{left:-9px}.category-carousel-next{right:-9px}.category-carousel-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.category-carousel-button:disabled{opacity:.42;cursor:default}}

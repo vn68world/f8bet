@@ -1,0 +1,11 @@
+.falling-gift{animation-timing-function:linear;filter:drop-shadow(0 3px 6px #174e8338) hue-rotate(var(--hue));}
+@keyframes gift-fall{
+  0%{transform:translate3d(0,-8vh,0) rotate(var(--tilt-one));opacity:0}
+  10%{transform:translate3d(var(--drift-one),4vh,0) rotate(var(--tilt-three));opacity:var(--opacity)}
+  28%{transform:translate3d(var(--drift-two),25vh,0) rotate(var(--tilt-two))}
+  50%{transform:translate3d(var(--drift-three),54vh,0) rotate(var(--tilt-three))}
+  74%{transform:translate3d(var(--drift-one),85vh,0) rotate(var(--tilt-one))}
+  100%{transform:translate3d(var(--drift-two),116vh,0) rotate(var(--tilt-two));opacity:0}
+}
+@media(max-width:600px){.falling-gift{filter:drop-shadow(0 2px 4px #174e8330) hue-rotate(var(--hue))}}
+@media(prefers-reduced-motion:reduce){.falling-gift{display:none}}
