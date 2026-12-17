@@ -1,4 +1,18 @@
 (() => {
+  // Reveal a FAQ when a table-of-contents link targets it.
+  const revealFaq = (hash) => {
+    if (!hash || hash === '#') return;
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+    const target = document.getElementById(id);
+    if (target?.matches('details.faq-item')) target.open = true;
+  };
+  revealFaq(window.location.hash);
+  window.addEventListener('hashchange', () => revealFaq(window.location.hash));
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (link) revealFaq(link.hash);
+  });
   const siteheader = document.querySelector('.site-header');
   const navband = document.querySelector('.nav-band');
   const spacer = document.querySelector('.header-spacer');

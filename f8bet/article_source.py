@@ -119,18 +119,25 @@ def _list_info(paragraph, numbering):
     return ("ul" if fmt in {"bullet", "none"} else "ol", level_value)
 
 
-def _is_blockquote(paragraph, style):
+def _is_blockquote(paragraph, style, quote_styles, blog_article=False):
     if style.startswith("Heading") or paragraph.find("w:pPr/w:numPr", NS) is not None:
         return False
-    ind = paragraph.find("w:pPr/w:ind", NS)
-    if ind is None:
+    if style in quote_styles or re.match(r"^>\s+\S", _paragraph_text(paragraph)):
+        return True
+    # The two blog drafts use a left inset for standalone callouts.
+    # Right-only indents are ordinary prose, and hanging indents are lists.
+    # Preserve the explicitly requested plain closing paragraph in the Thần Tài draft.
+    if not blog_article or style != "Normal":
         return False
-    left = int(ind.get(f"{{{W}}}left", "0") or 0)
-    right = int(ind.get(f"{{{W}}}right", "0") or 0)
-    first_line = int(ind.get(f"{{{W}}}firstLine", "0") or 0)
-    hanging = int(ind.get(f"{{{W}}}hanging", "0") or 0)
-    return hanging == 0 and first_line == 0 and (left >= 480 or right >= 480)
-
+    indent = paragraph.find("w:pPr/w:ind", NS)
+    if indent is None:
+        return False
+    def amount(name):
+        try:
+            return int(indent.get(f"{{{W}}}{name}", "0"))
+        except ValueError:
+            return 0
+    return max(amount("left"), amount("start")) > 0 and amount("hanging") == 0 and amount("firstLine") == 0
 
 def _before_body_paragraphs(body, marker_index):
     result = []
@@ -211,7 +218,7 @@ def _norm(value):
     return re.sub(r"[^a-z0-9]+", "", value)
 
 
-def _paragraph_html(paragraph, style, is_home, relationships):
+def _paragraph_html(paragraph, style, is_home, relationships, quote_styles, blog_article=False):
     text = _paragraph_text(paragraph)
     if style.startswith("Heading"):
         level = int(re.search(r"\d+", style).group())
@@ -228,7 +235,9 @@ def _paragraph_html(paragraph, style, is_home, relationships):
     if not text:
         return ""
     content = _inline_html(paragraph, relationships)
-    if _is_blockquote(paragraph, style):
+    if _is_blockquote(paragraph, style, quote_styles, blog_article):
+        if re.match(r"^>\s+\S", text):
+            content = re.sub(r"^((?:<(?:strong|em|u)>)*?)&gt;\s*", r"\1", content, count=1)
         return f"<blockquote><p>{content}</p></blockquote>"
     return f"<p>{content}</p>"
 
@@ -261,6 +270,14 @@ def load_article(docx_path: Path, assets_dir: Path, is_home: bool = False, fallb
         root = ET.fromstring(archive.read("word/document.xml"))
         relationships = _relationships(archive)
         numbering = _numbering_map(archive)
+        quote_styles = {"Quote", "IntenseQuote", "Quotation", "BlockText"}
+        if "word/styles.xml" in archive.namelist():
+            styles = ET.fromstring(archive.read("word/styles.xml"))
+            quote_names = {"quote", "intense quote", "quotation", "block text", "trích dẫn", "引用", "明显引用", "加强引用"}
+            for item in styles.findall("w:style", NS):
+                name = item.find("w:name", NS)
+                if name is not None and name.get(VAL, "").casefold() in quote_names:
+                    quote_styles.add(item.get(f"{{{W}}}styleId", ""))
     body = root.find(".//w:body", NS)
     marker_index = _body_start(body)
     frontmatter = _before_body_paragraphs(body, marker_index)
@@ -302,7 +319,7 @@ def load_article(docx_path: Path, assets_dir: Path, is_home: bool = False, fallb
                 if list_tag:
                     body_parts.append(f"</{list_tag}>")
                     list_tag = None
-                body_parts.append(_paragraph_html(child, style, is_home, relationships))
+                body_parts.append(_paragraph_html(child, style, is_home, relationships, quote_styles, docx_path.stem in {"no-hu-than-tai", "luat-choi-baccarat"}))
             if style == "Heading1" and not seen_h1:
                 seen_h1 = True
                 for i, spec in enumerate(specs):

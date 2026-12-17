@@ -6,7 +6,7 @@ import json
 import re
 from article_source import load_article
 from html.parser import HTMLParser
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urlsplit, urlunsplit, parse_qsl, urlencode
 import unicodedata
 
 ROOT = Path(__file__).parent
@@ -27,6 +27,7 @@ pages = [
  ('quyen-rieng-tu.html','Quyền Riêng Tư','Quyền Riêng Tư | F8BET','Tìm hiểu nguyên tắc quyền riêng tư, dữ liệu kỹ thuật, mục đích sử dụng và lựa chọn của người truy cập F8BET.','privacy'),
  ('cau-hoi-thuong-gap.html','Câu Hỏi Thường Gặp','Câu Hỏi Thường Gặp về F8BET – Hướng dẫn nhanh','Giải đáp câu hỏi thường gặp về website F8BET, danh mục nội dung, quyền riêng tư, an toàn tài khoản và chơi có trách nhiệm.','faq'),
  ('no-hu-than-tai.html','Nổ Hũ Thần Tài','Nổ Hũ Thần Tài F8BET – Thông tin và hướng dẫn','Tìm hiểu thông tin tham khảo về Nổ Hũ Thần Tài, cách đọc luật chơi và các lưu ý giải trí có trách nhiệm.','slots'),
+ ('luat-choi-baccarat.html','Luật Chơi Baccarat','Luật Chơi Baccarat: Quy Tắc Chia Bài, Tính Điểm Và Rút Bài','Tìm hiểu cách chia bài Baccarat, cách tính điểm, Natural và quy tắc rút lá thứ ba theo Punto Banco.','cards'),
 ]
 article_docs = {
  'index.html':'f8bet', 'game-bai.html':'game-bai', 'no-hu.html':'no-hu',
@@ -35,7 +36,7 @@ article_docs = {
  'choi-co-trach-nhiem.html':'choi-co-trach-nhiem',
  'mien-trach-nhiem.html':'mien-trach-nhiem',
  'quyen-rieng-tu.html':'quyen-rieng-tu', 'cau-hoi-thuong-gap.html':'cau-hoi-thuong-gap'
- , 'no-hu-than-tai.html':'no-hu-than-tai'
+ , 'no-hu-than-tai.html':'no-hu-than-tai', 'luat-choi-baccarat.html':'luat-choi-baccarat'
 }
 updated_dates = {
  'index.html':'2026-03-31',
@@ -51,6 +52,7 @@ updated_dates = {
  'quyen-rieng-tu.html':'2026-11-23',
  'cau-hoi-thuong-gap.html':'2026-12-03',
  'no-hu-than-tai.html':'2026-12-11',
+ 'luat-choi-baccarat.html':'2026-12-17',
 }
 nav = [('index.html','F8BET'),('game-bai.html','GAME BÀI'),('no-hu.html','Nổ Hũ'),('da-ga.html','ĐÁ GÀ'),('the-thao.html','THỂ THAO'),('xo-so.html','XỔ SỐ'),('huong-dan.html','Hướng dẫn')]
 footer_links = [('gioi-thieu.html','Giới Thiệu F8BET'),('choi-co-trach-nhiem.html','Chơi Có Trách Nhiệm'),('mien-trach-nhiem.html','Miễn Trách Nhiệm'),('quyen-rieng-tu.html','Quyền Riêng Tư'),('cau-hoi-thuong-gap.html','Câu Hỏi Thường Gặp')]
@@ -101,6 +103,30 @@ def remove_unavailable_internal_links(content):
     return re.sub(pattern, r'\1', content, flags=re.I | re.S)
 
 
+def clean_article_links(content):
+    # Remove tracking parameters while preserving other query parameters.
+    def clean_href(match):
+        raw = unescape(match.group(1))
+        parsed = urlsplit(raw)
+        query = parse_qsl(parsed.query, keep_blank_values=True)
+        filtered = [(key, value) for key, value in query
+                    if not (key.lower() == 'utm_source' and value.lower() == 'chatgpt.com')]
+        if filtered == query:
+            return match.group(0)
+        clean = urlunsplit((parsed.scheme, parsed.netloc, parsed.path,
+                            urlencode(filtered), parsed.fragment))
+        return 'href="' + escape(clean, quote=True) + '"'
+    content = re.sub(r'href="([^"]+)"', clean_href, content, flags=re.I)
+    # The linked article is unpublished. Keep the explanation on this page.
+    content = re.sub(
+        r'Để xem thêm các ví dụ về cách tính điểm, bạn có thể tham khảo mục\s*'
+        r'<a\b(?=[^>]*href="https?://(?:www\.)?f8betgame\.co\.com/cach-tinh-diem-baccarat/?(?:[?#][^"]*)?")[^>]*>.*?</a>\.',
+        'Bảng trên tóm tắt giá trị điểm của từng lá bài.',
+        content, flags=re.I | re.S,
+    )
+    return content
+
+
 category_markup = '<section class="category-shortcuts" aria-label="Danh mục F8BET"><button class="category-carousel-button category-carousel-prev" type="button" aria-label="Cuộn danh mục sang trái"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><div class="category-card-viewport"><div class="category-card-grid">'+''.join(
     f'<a class="category-card-link" href="{route_path_for_file(href)}" aria-label="{escape(label)} F8BET"><img loading="lazy" src="assets/{filename}" alt="{escape(subject)}" title="{escape(subject)}" data-subject="{escape(subject)}"></a>'
     for href, filename, label, subject in category_cards
@@ -141,7 +167,7 @@ def faq_accordion(content, all_sections=False):
     # Heading text generated from DOCX is plain escaped text. Keep it bounded
     # to one heading so a missing answer paragraph cannot swallow later FAQs.
     answer_pattern = r'(<p\b[^>]*>.*?</p>|<blockquote\b[^>]*>.*?</blockquote>)'
-    question_pattern = re.compile(r'<h3\b[^>]*>([^<]*)</h3>\s*'+answer_pattern, re.S | re.I)
+    question_pattern = re.compile(r'<h3\b([^>]*)>([^<]*)</h3>\s*'+answer_pattern, re.S | re.I)
     bold_question_pattern = re.compile(r'<p\b[^>]*>\s*<strong\b[^>]*>([^<]*)</strong>\s*</p>\s*'+answer_pattern, re.S | re.I)
     sections = re.split(r'(<h2\b[^>]*>.*?</h2>)', content, flags=re.S | re.I)
     in_faq_section = False
@@ -153,11 +179,13 @@ def faq_accordion(content, all_sections=False):
         if not in_faq_section:
             continue
         def replace(match):
-            question_html, answer_html = match.groups()
+            heading_attrs, question_html, answer_html = match.groups()
+            id_match = re.search(r'\bid="([^"]+)"', heading_attrs)
+            id_attr = ' id="' + id_match.group(1) + '"' if id_match else '' 
             question = faq_plain_text(question_html)
             answer = faq_plain_text(answer_html)
             pairs.append({'@type': 'Question', 'name': question, 'acceptedAnswer': {'@type': 'Answer', 'text': answer}})
-            return '<details class="faq-item"><summary><span>'+question_html+'</span></summary><div class="faq-answer">'+answer_html+'</div></details>'
+            return '<details class="faq-item"'+id_attr+'><summary><span>'+question_html+'</span></summary><div class="faq-answer">'+answer_html+'</div></details>'
         section = question_pattern.sub(replace, section)
         def replace_bold_question(match):
             question_html, answer_html = match.groups()
@@ -286,6 +314,37 @@ def image_dimensions(filename):
             offset += 8 + chunk_size + (chunk_size & 1)
     return 800, 400
 
+blog_posts = [
+    {
+        'route': '/luat-choi-baccarat/',
+        'title': 'Luật Chơi Baccarat: Cách Chia Bài, Tính Điểm Và Xác Định Kết Quả',
+        'card_title': 'Luật Chơi Baccarat: Cách Chia Bài, Tính Điểm Và Xác Định Kết Quả',
+        'excerpt': 'Tìm hiểu cách chia bài, tính điểm và quy tắc rút lá bài thứ ba trong Punto Banco.',
+        'image': 'luat-choi-baccarat-chia-bai.webp',
+        'alt': 'Hai lá bài đầu tiên được chia cho Player và Banker trong Baccarat',
+        'image_title': 'Luật chơi Baccarat: Chia bài cho Player và Banker',
+        'subject': 'Ảnh đại diện bài viết Luật Chơi Baccarat',
+    },
+    {
+        'route': '/no-hu-than-tai/',
+        'title': 'Nổ Hũ Thần Tài – Chủ Đề Văn Hóa, Biểu Tượng Và Đặc Điểm Thiết Kế',
+        'card_title': 'Nổ Hũ Thần Tài – Chủ Đề Văn Hóa, Biểu Tượng Và Đặc Điểm Thiết Kế',
+        'excerpt': 'Tìm hiểu ý nghĩa biểu tượng, thiết kế văn hóa và cách tra cứu quy tắc của từng phiên bản.',
+        'image': 'no-hu-than-tai-bieu-tuong.webp',
+        'alt': 'Nổ Hũ Thần Tài với hình tượng Thần Tài và biểu tượng tài lộc',
+        'image_title': 'Nổ Hũ Thần Tài: Hình tượng Thần Tài và biểu tượng tài lộc',
+        'subject': 'Ảnh đại diện bài blog Nổ Hũ Thần Tài',
+    },
+]
+
+def render_blog_card(post, variant):
+    image = '<img src="assets/'+post['image']+'" alt="'+escape(post['alt'], quote=True)+'" title="'+escape(post['image_title'], quote=True)+'" data-subject="'+escape(post['subject'], quote=True)+'">'
+    if variant == 'recent':
+        return '<a class="blog-recent-card" href="'+post['route']+'" aria-label="'+escape(post['card_title'], quote=True)+'"><img style="display:block;width:84px;height:70px;max-width:84px;object-fit:cover;flex:none" src="assets/'+post['image']+'" alt="'+escape(post['alt'], quote=True)+'" title="'+escape(post['image_title'], quote=True)+'" data-subject="'+escape(post['subject'], quote=True)+'"><span>'+escape(post['card_title'])+'</span></a>'
+    if variant == 'latest':
+        return '<a class="latest-blog-card" href="'+post['route']+'">'+image+'<span class="latest-blog-title">'+escape(post['title'])+'</span><span class="latest-blog-excerpt">'+escape(post['excerpt'])+'</span></a>'
+    return '<a class="blog-post-card" href="'+post['route']+'" aria-label="Đọc bài '+escape(post['card_title'], quote=True)+'">'+image+'<span class="blog-post-card-title">'+escape(post['card_title'])+'</span><span class="blog-post-card-description">'+escape(post['excerpt'])+'</span><span class="blog-post-card-cta">Đọc bài viết →</span></a>'
+
 for filename, title, seo_title, desc, key in pages:
     home = filename == 'index.html'
     updated_date = updated_dates[filename]
@@ -295,15 +354,22 @@ for filename, title, seo_title, desc, key in pages:
     social_image = source_article['social_image']
     route = route_path_for_file(filename)
     crumb = '' if home else '<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">F8BET</a><span aria-hidden="true">›</span><span>'+escape(title)+'</span></nav>'
-    if filename == 'no-hu-than-tai.html':
-        crumb = '<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">F8BET</a><span aria-hidden="true">›</span><a href="/no-hu/">Nổ Hũ F8BET</a><span aria-hidden="true">›</span><span>Nổ Hũ Thần Tài</span></nav>'
+    if filename in {'no-hu-than-tai.html', 'luat-choi-baccarat.html'}:
+        parent_slug = 'no-hu' if filename == 'no-hu-than-tai.html' else 'game-bai'
+        parent_title = 'Nổ Hũ F8BET' if filename == 'no-hu-than-tai.html' else 'Game Bài F8BET'
+        crumb = '<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">F8BET</a><span aria-hidden="true">›</span><a href="/'+parent_slug+'/">'+parent_title+'</a><span aria-hidden="true">›</span><span>'+escape(title)+'</span></nav>'
     banner = '<div class="hero-banner"><img src="assets/f8bet-banner.webp" alt="Banner F8BET với nội dung Cao Thủ Săn Hũ và Bắn Cá Cực Khói" title="Banner khuyến mãi F8BET: Cao Thủ Săn Hũ, Bắn Cá Cực Khói" data-subject="Banner thương hiệu F8BET và trò chơi Bắn Cá, Săn Hũ"></div>' if home else ''
     banner_preload = '<link rel="preload" as="image" href="assets/f8bet-banner.webp" type="image/webp" fetchpriority="high">' if home else ''
     banner = banner.replace('<img src="assets/f8bet-banner.webp"', '<img width="1920" height="660" loading="eager" decoding="async" fetchpriority="high" src="assets/f8bet-banner.webp"') if home else banner
     gift_markup = '<div class="gift-rain" aria-hidden="true"></div>' if home else ''
     gift_styles = '<link rel="stylesheet" href="assets/gift-motion.css">' if home else ''
     update_day, update_month, update_year = updated_date.split('-')[2], updated_date.split('-')[1], updated_date.split('-')[0]
-    content = remove_unavailable_internal_links(normalize_internal_links(source_article['body_html']))
+    content = clean_article_links(remove_unavailable_internal_links(normalize_internal_links(source_article['body_html'])))
+    if filename == 'quyen-rieng-tu.html':
+        content = content.replace(
+            '[địa chỉ email hoặc kênh liên hệ thực tế]',
+            '<a href="https://t.me/vn123apps" target="_blank" rel="nofollow noopener noreferrer">Telegram hỗ trợ</a>',
+        )
     if filename == 'no-hu-than-tai.html':
         # This DOCX contains visual headings as normal paragraphs rather than
         # Word Heading styles. Promote the known title and section headings so
@@ -333,6 +399,12 @@ for filename, title, seo_title, desc, key in pages:
         }
         for heading, tag in blog_headings.items():
             content = content.replace('<p>'+escape(heading)+'</p>', f'<{tag}>{escape(heading)}</{tag}>', 1)
+        # Use the same title markup as the other blog article pages.
+        content = re.sub(
+            r'<h1>(.*?)</h1>',
+            lambda match: '<h1 class="section-title section-title-center"><b class="section-title-line section-title-line--left" aria-hidden="true"></b><span class="section-title-main">'+match.group(1)+'</span><b class="section-title-line section-title-line--right" aria-hidden="true"></b></h1>',
+            content, count=1, flags=re.S,
+        )
         content = content.replace('<strong><u>Nổ Hũ F8BET</u></strong><strong><u></u></strong>', '<a href="/no-hu/"><strong>Nổ Hũ F8BET</strong></a>')
         content = content.replace('<strong><u>Hướng Dẫn</u></strong><strong><u></u></strong>', '<a href="/huong-dan/"><strong>Hướng Dẫn</strong></a>')
         content = content.replace('<u>Chơi Có Trách Nhiệm</u><u></u>', '<a href="/choi-co-trach-nhiem/"><strong>Chơi Có Trách Nhiệm</strong></a>')
@@ -370,8 +442,48 @@ for filename, title, seo_title, desc, key in pages:
             content,
             count=1,
         )
+    elif filename == 'luat-choi-baccarat.html':
+        image_copy = {
+            'luat-choi-baccarat-chia-bai.webp': ('Hai lá bài đầu tiên được chia cho Player và Banker trong Baccarat', 'Luật chơi Baccarat: Chia bài cho Player và Banker', 'Minh họa hai lá bài Baccarat được chia ở đầu ván'),
+            'luat-choi-baccarat-tinh-diem.webp': ('Minh họa cách tính điểm các lá bài Baccarat theo quy tắc Punto Banco', 'Luật chơi Baccarat: Cách tính điểm', 'Minh họa giá trị và cách tính điểm trong Baccarat'),
+            'luat-choi-baccarat-la-bai-thu-ba.webp': ('Minh họa quy tắc rút lá bài thứ ba của Player và Banker trong Baccarat', 'Luật chơi Baccarat: Quy tắc rút lá bài thứ ba', 'Minh họa điều kiện rút lá bài thứ ba trong Baccarat'),
+        }
+        for image_name, (alt_text, title_text, subject_text) in image_copy.items():
+            image_pattern = r'<img\b(?=[^>]*\bsrc="assets/'+re.escape(image_name)+r'")[^>]*>'
+            def update_image(match):
+                tag = match.group(0)
+                for attr, value in [('alt', alt_text), ('title', title_text), ('data-subject', subject_text)]:
+                    encoded = escape(value, quote=True)
+                    attr_pattern = r'\b'+re.escape(attr)+r'="[^"]*"'
+                    if re.search(attr_pattern, tag):
+                        tag = re.sub(attr_pattern, attr+'="'+encoded+'"', tag, count=1)
+                    else:
+                        tag = tag[:-1]+' '+attr+'="'+encoded+'">'
+                return tag
+            content = re.sub(image_pattern, update_image, content, count=1)
+        toc_items = []
+        def add_baccarat_heading_id(match):
+            tag, attrs, heading_html = match.groups()
+            heading_text = unescape(re.sub(r'<[^>]+>', '', heading_html)).strip()
+            slug = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', heading_text).encode('ascii', 'ignore').decode().lower()).strip('-')
+            if not slug:
+                slug = f'baccarat-section-{len(toc_items) + 1}'
+            toc_items.append((tag, heading_text, slug))
+            return f'<{tag}{attrs} id="{slug}">{heading_html}</{tag}>'
+        content = re.sub(r'<(h[23])([^>]*)>(.*?)</\1>', add_baccarat_heading_id, content, flags=re.S | re.I)
+        toc_rows = []
+        for tag, label, slug in toc_items:
+            item_class = 'blog-toc-mainitem' if tag.lower() == 'h2' else 'blog-toc-subitem'
+            toc_rows.append(f'<li class="{item_class}"><a href="#{slug}">{escape(label)}</a></li>')
+        if toc_rows:
+            toc_markup = '<details class="blog-toc"><summary>Mục lục bài viết</summary><nav aria-label="Mục lục bài viết"><ol>'+''.join(toc_rows)+'</ol></nav></details>'
+            first_section = re.search(r'<h2\b', content, re.I)
+            if first_section:
+                content = content[:first_section.start()] + toc_markup + content[first_section.start():]
     if filename == 'no-hu.html':
-        content += '<section class="blog-post-links" aria-labelledby="no-hu-blog-title"><h2 id="no-hu-blog-title">Bài viết Nổ Hũ</h2><div class="blog-post-grid"><a class="blog-post-card" href="/no-hu-than-tai/" aria-label="Đọc bài Nổ Hũ Thần Tài F8BET"><img src="assets/no-hu-than-tai-bieu-tuong.webp" alt="Nổ Hũ Thần Tài với hình tượng Thần Tài và biểu tượng tài lộc" title="Nổ Hũ Thần Tài: Hình tượng Thần Tài và biểu tượng tài lộc" data-subject="Ảnh đại diện blog Nổ Hũ Thần Tài"><span class="blog-post-card-title">Nổ Hũ Thần Tài F8BET</span><span class="blog-post-card-description">Tìm hiểu đặc điểm, luật chơi và thông tin tham khảo về Nổ Hũ Thần Tài.</span><span class="blog-post-card-cta">Đọc bài viết →</span></a></div></section>'
+        content += '<section class="blog-post-links" aria-labelledby="no-hu-blog-title"><h2 id="no-hu-blog-title">Bài viết Nổ Hũ</h2><div class="blog-post-grid">'+render_blog_card(next(post for post in blog_posts if post['route'] == '/no-hu-than-tai/'), 'category')+'</div></section>'
+    if filename == 'game-bai.html':
+        content += '<section class="blog-post-links" aria-labelledby="game-bai-blog-title"><h2 id="game-bai-blog-title">Bài viết Game Bài</h2><div class="blog-post-grid">'+render_blog_card(blog_posts[0], 'category')+'</div></section>'
     # Keep any editorial update labels copied from DOCX in sync with this page's
     # configured date so there is only one published freshness date per page.
     content = re.sub(
@@ -430,11 +542,13 @@ for filename, title, seo_title, desc, key in pages:
         for schema in schema_objects
     )
     canonical_url = f'https://f8betgame.co.com{route}'
-    if filename == 'no-hu-than-tai.html':
-        page_content = '<div class="blog-detail-layout"><article class="blog-detail-card">'+crumb+'<div class="article-body">'+content+'</div></article><aside class="blog-recent"><h2>BÀI VIẾT MỚI</h2><a class="blog-recent-card" href="/no-hu-than-tai/" aria-label="Nổ Hũ Thần Tài F8BET"><img style="display:block;width:84px;height:70px;max-width:84px;object-fit:cover;flex:none" src="assets/no-hu-than-tai-bieu-tuong.webp" alt="Nổ Hũ Thần Tài với hình tượng Thần Tài và biểu tượng tài lộc" title="Nổ Hũ Thần Tài: Hình tượng Thần Tài và biểu tượng tài lộc" data-subject="Ảnh đại diện bài blog Nổ Hũ Thần Tài"><span>Nổ Hũ Thần Tài – Ý nghĩa hình ảnh và cách tìm hiểu luật chơi</span></a></aside></div>'
+    if filename in {'no-hu-than-tai.html', 'luat-choi-baccarat.html'}:
+        recent_cards = ''.join(render_blog_card(post, 'recent') for post in blog_posts)
+        page_content = '<div class="blog-detail-layout"><article class="blog-detail-card">'+crumb+'<div class="article-body">'+content+'</div></article><aside class="blog-recent"><h2>BÀI VIẾT MỚI</h2>'+recent_cards+'</aside></div>'
     else:
         page_content = '<div class="content-wrap">'+crumb+'<article class="article-card"><div class="article-body">'+content+'</div></article></div>'
-    blog_carousel_markup = '<section class="latest-blog" aria-labelledby="latest-blog-title"><h2 id="latest-blog-title">Thông Tin Mới Cập Nhật</h2><div class="latest-blog-viewport"><div class="latest-blog-track"><a class="latest-blog-card" href="/no-hu-than-tai/"><img src="assets/no-hu-than-tai-bieu-tuong.webp" alt="Nổ Hũ Thần Tài với hình tượng Thần Tài và biểu tượng tài lộc" title="Nổ Hũ Thần Tài: Hình tượng Thần Tài và biểu tượng tài lộc" data-subject="Ảnh đại diện bài blog Nổ Hũ Thần Tài"><span class="latest-blog-title">Nổ Hũ Thần Tài – Chủ Đề Văn Hóa, Biểu Tượng Và Đặc Điểm Thiết Kế</span><span class="latest-blog-excerpt">Tìm hiểu ý nghĩa biểu tượng, thiết kế văn hóa và cách tra cứu quy tắc của từng phiên bản.</span></a></div></div></section>'
+    latest_cards = ''.join(render_blog_card(post, 'latest') for post in blog_posts)
+    blog_carousel_markup = '<section class="latest-blog" aria-labelledby="latest-blog-title"><h2 id="latest-blog-title">Thông Tin Mới Cập Nhật</h2><div class="latest-blog-viewport"><div class="latest-blog-track">'+latest_cards+'</div></div></section>'
     if not home:
         blog_carousel_markup = ''
     html = f'''<!doctype html>
@@ -471,26 +585,13 @@ urls = [
     +'\n'.join(urls)+'\n</urlset>\n', encoding='utf-8'
 )
 
+# Directory index.html files serve the canonical routes directly. Netlify
+# normalizes trailing slashes before matching rules, so avoid slash-only rules.
 redirects = ['/index.html / 301']
 for filename, *_ in pages:
     if filename == 'index.html':
         continue
-    route = route_path_for_file(filename)
-    # The legacy .html file physically exists, so Netlify needs a forced
-    # redirect to prefer the clean canonical route over serving that file.
-    redirects.append(f'/{filename} {route} 301!')
-    if route.endswith('/'):
-        redirects.append(f'{route.rstrip("/")} {route} 301')
-    else:
-        redirects.append(f'{route}/ {route} 301')
-for filename, *_ in pages:
-    if filename == 'index.html':
-        continue
-    route = route_path_for_file(filename)
-    if route.endswith('/'):
-        redirects.append(f'{route} {route}index.html 200')
-    else:
-        redirects.append(f'{route} /{filename} 200')
+    redirects.append(f'/{filename} {route_path_for_file(filename)} 301!')
 (ROOT/'_redirects').write_text('\n'.join(redirects)+'\n', encoding='utf-8')
 
 # A standalone not-found page for static hosts. Keep it outside the sitemap and
@@ -526,8 +627,37 @@ not_found_html = f'''<!doctype html>
   {footer}
   {telegram_float}
   <button class="back-to-top" type="button" aria-label="Lên đầu trang" title="Lên đầu trang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12"/></svg></button>
-  <script src="assets/site.js" defer></script>
+  <script src="/assets/404.js" defer></script>
 </body>
 </html>
 '''
+# Embed the resources used by the error page. It may be opened as a local file
+# or served for an unknown URL at any depth.
+import base64
+
+def embed_404_styles(match):
+    css = (ROOT / match.group(1)).read_text(encoding='utf-8')
+    return '<style>\n'+css+'\n</style>'
+
+not_found_html = re.sub(
+    r'<link rel="stylesheet" href="(assets/[^\"]+\.css)">',
+    embed_404_styles, not_found_html,
+)
+def embed_404_image(match):
+    path = ROOT / match.group(2)
+    mime = {'.webp': 'image/webp', '.svg': 'image/svg+xml'}.get(path.suffix, 'application/octet-stream')
+    encoded = base64.b64encode(path.read_bytes()).decode('ascii')
+    return match.group(1)+'="data:'+mime+';base64,'+encoded+'"'
+
+not_found_html = re.sub(r'\b(href|src)="(?:/)?(assets/[^\"]+\.(?:webp|svg))"', embed_404_image, not_found_html)
+script = (ROOT / 'assets/404.js').read_text(encoding='utf-8')
+local_links = """\nif (location.protocol === 'file:') {
+  document.querySelectorAll('a[href^="/"]').forEach(link => {
+    const path = link.getAttribute('href');
+    if (path === '/') link.href = 'index.html';
+    else if (/^\\/[a-z0-9-]+\\/$/.test(path)) link.href = '.' + path + 'index.html';
+  });
+}
+"""
+not_found_html = not_found_html.replace('<script src="/assets/404.js" defer></script>', '<script>'+script+local_links+'</script>')
 (ROOT/'404.html').write_text(format_html_document(not_found_html), encoding='utf-8')
