@@ -265,6 +265,103 @@ def _table_html(table, relationships):
     return "".join(out)
 
 
+def _load_security_article(body, assets_dir, docx_path, relationships, quote_styles):
+    """Read the Vietnamese publication notes following this article's body."""
+    paragraphs = [p for p in body.findall("w:p", NS) if _paragraph_text(p)]
+    end = next(i for i, p in enumerate(paragraphs)
+               if _paragraph_text(p) == "Thông tin xuất bản dự kiến")
+    article, notes = paragraphs[:end], paragraphs[end:]
+    note_text = [_paragraph_text(p) for p in notes]
+    def field(label):
+        pattern = re.compile(r"^" + label + r"(?:\s*\([^)]*\))?\s*[—–-]\s*(.+)$", re.I)
+        return next((m.group(1).strip() for t in note_text if (m := pattern.match(t))), "")
+    specs = []
+    for i, text in enumerate(note_text):
+        if not re.fullmatch(r"Hình \d+\s*[—–-]\s*Bản đề xuất", text, re.I):
+            continue
+        group = note_text[i+1:i+7]
+        def image_field(label):
+            pattern = re.compile(r"^" + label + r"(?:\s*\([^)]*\))?\s*[—–-]\s*(.+)$", re.I)
+            return next((m.group(1).strip() for t in group if (m := pattern.match(t))), "")
+        filename = image_field("Tên tệp")
+        path = docx_path.stem + "/" + filename
+        if not filename or not (assets_dir / path).is_file():
+            raise ValueError(f"Missing article image: {path}")
+        specs.append({"filename": path, "subject": image_field("Chủ đề"),
+                      "title": image_field("Title"), "alt": image_field("ALT dự kiến"),
+                      "position": image_field("Vị trí")})
+    # Match the document's placement notes to the corresponding section headings.
+    anchors = {
+        "mật khẩu riêng": "Mật khẩu riêng và cách lưu giữ an toàn",
+        "xác thực bổ sung": "Xác thực nhiều yếu tố giúp bảo vệ tài khoản ra sao",
+        "xử lý thông tin bị lộ": "Cách xử lý khi nghi ngờ thông tin đăng nhập bị lộ",
+    }
+    parts = []
+    placed = set()
+    in_faq = False
+    heading = ""
+    in_mfa = False
+    mfa_subheadings = {
+        "Xác thực nhiều yếu tố bổ sung": "Xác thực nhiều yếu tố hoạt động như thế nào",
+        "Trước khi đổi điện thoại": "Chuyển phương thức xác thực khi đổi thiết bị",
+        "Khi xem một yêu cầu xác thực": "Kiểm tra yêu cầu xác thực bất thường",
+        "Với email khôi phục": "Bảo vệ email khôi phục",
+    }
+    added_mfa_headings = set()
+    merged_recovery_note = False
+    for p in article:
+        text = _paragraph_text(p)
+        style = _paragraph_style(p)
+        if text.startswith("Nếu trình quản lý đề xuất đổi mật khẩu đã xuất hiện trong một vụ lộ dữ liệu"):
+            parts.append(
+                "<blockquote><p>"
+                "Nếu trình quản lý cảnh báo mật khẩu bị lộ, hãy đổi mật khẩu trên trang chính thức đã xác minh. "
+                "Không gửi mật khẩu cũ cho người khác. Trên thiết bị dùng chung, hãy đăng xuất và kiểm tra tính năng tự lưu. "
+                "Chỉ ghi tên dịch vụ và trạng thái đã đổi, không ghi mật khẩu."
+                "</p></blockquote>"
+            )
+            continue
+        if text.startswith("Nếu không còn quyền truy cập, tìm quy trình khôi phục"):
+            continue
+        if text.startswith("Xem thêm F8BET không đăng nhập được khi thông báo lỗi"):
+            previous = next((_paragraph_text(item) for item in article
+                             if _paragraph_text(item).startswith("Nếu không còn quyền truy cập, tìm quy trình khôi phục")), "")
+            if not previous:
+                raise ValueError("Missing recovery note to merge")
+            parts.append("<blockquote><p>" + escape(previous + " " + text) + "</p></blockquote>")
+            merged_recovery_note = True
+            continue
+        if style == "Heading1" and not heading:
+            heading = text
+        if style == "Heading2":
+            in_faq = text.casefold().startswith("câu hỏi thường gặp")
+            in_mfa = text == "Xác thực nhiều yếu tố giúp bảo vệ tài khoản ra sao"
+        elif in_mfa:
+            for prefix, subheading in mfa_subheadings.items():
+                if text.startswith(prefix) and prefix not in added_mfa_headings:
+                    parts.append("<h3>" + escape(subheading) + "</h3>")
+                    added_mfa_headings.add(prefix)
+        if in_faq and style == "Normal" and text.endswith("?"):
+            parts.append("<h3>" + escape(text) + "</h3>")
+        else:
+            parts.append(_paragraph_html(p, style, False, relationships, quote_styles))
+        if style == "Heading2":
+            for i, spec in enumerate(specs):
+                target = anchors.get(spec["position"].casefold())
+                if target == text and i not in placed:
+                    parts.append(_figure(spec))
+                    placed.add(i)
+    if len(placed) != len(specs):
+        raise ValueError("An image placement in the security article could not be matched")
+    if len(added_mfa_headings) != len(mfa_subheadings):
+        raise ValueError("A security article MFA subsection could not be matched")
+    if not merged_recovery_note:
+        raise ValueError("Security article recovery note could not be merged")
+    return {"title": field("Title"), "description": field("Description"),
+            "body_html": "".join(parts), "heading": heading, "image_count": len(specs),
+            "social_image": specs[0]["filename"] if specs else ""}
+
+
 def load_article(docx_path: Path, assets_dir: Path, is_home: bool = False, fallback_image: str = "f8bet-information-security.webp"):
     with ZipFile(docx_path) as archive:
         root = ET.fromstring(archive.read("word/document.xml"))
@@ -279,6 +376,8 @@ def load_article(docx_path: Path, assets_dir: Path, is_home: bool = False, fallb
                 if name is not None and name.get(VAL, "").casefold() in quote_names:
                     quote_styles.add(item.get(f"{{{W}}}styleId", ""))
     body = root.find(".//w:body", NS)
+    if docx_path.stem == "01-bao-mat-tai-khoan":
+        return _load_security_article(body, assets_dir, docx_path, relationships, quote_styles)
     marker_index = _body_start(body)
     frontmatter = _before_body_paragraphs(body, marker_index)
     seo_title = _frontmatter_value(frontmatter, r"^\s*3、title(?:【[^】]*】)?\s*[：:]?")

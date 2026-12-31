@@ -77,6 +77,31 @@
     updatebuttons();
   });
 
+  document.querySelectorAll('.latest-blog').forEach((section) => {
+    const viewport = section.querySelector('.latest-blog-viewport');
+    const controls = section.querySelector('.latest-blog-controls');
+    const previous = section.querySelector('.latest-blog-prev');
+    const next = section.querySelector('.latest-blog-next');
+    const card = section.querySelector('.latest-blog-card');
+    if (!viewport || !controls || !previous || !next || !card) return;
+    const update = () => {
+      const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+      controls.hidden = max <= 2;
+      previous.disabled = viewport.scrollLeft <= 2;
+      next.disabled = viewport.scrollLeft >= max - 2;
+    };
+    const move = (direction) => {
+      const gap = parseFloat(getComputedStyle(card.parentElement).columnGap) || 0;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      viewport.scrollBy({left: direction * (card.getBoundingClientRect().width + gap), behavior: reduced ? 'auto' : 'smooth'});
+    };
+    previous.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    viewport.addEventListener('scroll', update, {passive: true});
+    window.addEventListener('resize', update);
+    update();
+  });
+
   const rain = document.querySelector('.gift-rain');
   const reducemotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (rain && !reducemotion) {

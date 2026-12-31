@@ -28,6 +28,7 @@ pages = [
  ('cau-hoi-thuong-gap.html','Câu Hỏi Thường Gặp','Câu Hỏi Thường Gặp về F8BET – Hướng dẫn nhanh','Giải đáp câu hỏi thường gặp về website F8BET, danh mục nội dung, quyền riêng tư, an toàn tài khoản và chơi có trách nhiệm.','faq'),
  ('no-hu-than-tai.html','Nổ Hũ Thần Tài','Nổ Hũ Thần Tài F8BET – Thông tin và hướng dẫn','Tìm hiểu thông tin tham khảo về Nổ Hũ Thần Tài, cách đọc luật chơi và các lưu ý giải trí có trách nhiệm.','slots'),
  ('luat-choi-baccarat.html','Luật Chơi Baccarat','Luật Chơi Baccarat: Quy Tắc Chia Bài, Tính Điểm Và Rút Bài','Tìm hiểu cách chia bài Baccarat, cách tính điểm, Natural và quy tắc rút lá thứ ba theo Punto Banco.','cards'),
+ ('bao-mat-tai-khoan.html','Bảo mật tài khoản','Bảo mật tài khoản: Những điểm cần biết về mật khẩu riêng','Mật khẩu riêng và phương thức khôi phục giúp bảo vệ tài khoản. Xem cách nhận biết yêu cầu đăng nhập bất thường và xử lý khi thông tin có dấu hiệu bị lộ.','guide'),
 ]
 article_docs = {
  'index.html':'f8bet', 'game-bai.html':'game-bai', 'no-hu.html':'no-hu',
@@ -36,7 +37,8 @@ article_docs = {
  'choi-co-trach-nhiem.html':'choi-co-trach-nhiem',
  'mien-trach-nhiem.html':'mien-trach-nhiem',
  'quyen-rieng-tu.html':'quyen-rieng-tu', 'cau-hoi-thuong-gap.html':'cau-hoi-thuong-gap'
- , 'no-hu-than-tai.html':'no-hu-than-tai', 'luat-choi-baccarat.html':'luat-choi-baccarat'
+ , 'no-hu-than-tai.html':'no-hu-than-tai', 'luat-choi-baccarat.html':'luat-choi-baccarat',
+ 'bao-mat-tai-khoan.html':'01-bao-mat-tai-khoan'
 }
 updated_dates = {
  'index.html':'2026-03-31',
@@ -53,6 +55,7 @@ updated_dates = {
  'cau-hoi-thuong-gap.html':'2026-12-03',
  'no-hu-than-tai.html':'2026-12-11',
  'luat-choi-baccarat.html':'2026-12-17',
+ 'bao-mat-tai-khoan.html':'2026-12-31',
 }
 nav = [('index.html','F8BET'),('game-bai.html','GAME BÀI'),('no-hu.html','Nổ Hũ'),('da-ga.html','ĐÁ GÀ'),('the-thao.html','THỂ THAO'),('xo-so.html','XỔ SỐ'),('huong-dan.html','Hướng dẫn')]
 footer_links = [('gioi-thieu.html','Giới Thiệu F8BET'),('choi-co-trach-nhiem.html','Chơi Có Trách Nhiệm'),('mien-trach-nhiem.html','Miễn Trách Nhiệm'),('quyen-rieng-tu.html','Quyền Riêng Tư'),('cau-hoi-thuong-gap.html','Câu Hỏi Thường Gặp')]
@@ -316,6 +319,16 @@ def image_dimensions(filename):
 
 blog_posts = [
     {
+        'route': '/bao-mat-tai-khoan/',
+        'title': 'Bảo mật tài khoản: Cách bảo vệ thông tin và nhận biết lừa đảo',
+        'card_title': 'Bảo mật tài khoản: Cách bảo vệ thông tin và nhận biết lừa đảo',
+        'excerpt': 'Tìm hiểu cách dùng mật khẩu riêng, xác thực bổ sung và nhận biết yêu cầu đăng nhập bất thường.',
+        'image': '01-bao-mat-tai-khoan/bao-mat-tai-khoan-1.webp',
+        'alt': 'Minh họa mật khẩu riêng cho tài khoản và email',
+        'image_title': 'Bảo mật tài khoản: Sơ đồ mật khẩu riêng theo từng trường hợp',
+        'subject': 'Sơ đồ mật khẩu riêng trong nội dung về Bảo mật tài khoản',
+    },
+    {
         'route': '/luat-choi-baccarat/',
         'title': 'Luật Chơi Baccarat: Cách Chia Bài, Tính Điểm Và Xác Định Kết Quả',
         'card_title': 'Luật Chơi Baccarat: Cách Chia Bài, Tính Điểm Và Xác Định Kết Quả',
@@ -337,26 +350,48 @@ blog_posts = [
     },
 ]
 
-def render_blog_card(post, variant):
+def render_blog_card(post, variant, current_route=None):
     image = '<img src="assets/'+post['image']+'" alt="'+escape(post['alt'], quote=True)+'" title="'+escape(post['image_title'], quote=True)+'" data-subject="'+escape(post['subject'], quote=True)+'">'
     if variant == 'recent':
-        return '<a class="blog-recent-card" href="'+post['route']+'" aria-label="'+escape(post['card_title'], quote=True)+'"><img style="display:block;width:84px;height:70px;max-width:84px;object-fit:cover;flex:none" src="assets/'+post['image']+'" alt="'+escape(post['alt'], quote=True)+'" title="'+escape(post['image_title'], quote=True)+'" data-subject="'+escape(post['subject'], quote=True)+'"><span>'+escape(post['card_title'])+'</span></a>'
+        current = ' aria-current="page"' if post['route'] == current_route else ''
+        return '<a class="blog-recent-card" href="'+post['route']+'"'+current+' aria-label="'+escape(post['card_title'], quote=True)+'"><img style="display:block;width:84px;height:70px;max-width:84px;object-fit:cover;flex:none" src="assets/'+post['image']+'" alt="'+escape(post['alt'], quote=True)+'" title="'+escape(post['image_title'], quote=True)+'" data-subject="'+escape(post['subject'], quote=True)+'"><span>'+escape(post['card_title'])+'</span></a>'
     if variant == 'latest':
         return '<a class="latest-blog-card" href="'+post['route']+'">'+image+'<span class="latest-blog-title">'+escape(post['title'])+'</span><span class="latest-blog-excerpt">'+escape(post['excerpt'])+'</span></a>'
     return '<a class="blog-post-card" href="'+post['route']+'" aria-label="Đọc bài '+escape(post['card_title'], quote=True)+'">'+image+'<span class="blog-post-card-title">'+escape(post['card_title'])+'</span><span class="blog-post-card-description">'+escape(post['excerpt'])+'</span><span class="blog-post-card-cta">Đọc bài viết →</span></a>'
 
+
+def render_latest_blog():
+    cards = ''.join(render_blog_card(post, 'latest') for post in blog_posts)
+    return ('<section class="latest-blog" aria-labelledby="latest-blog-title">'
+            '<h2 id="latest-blog-title">Thông Tin Mới Cập Nhật</h2>'
+            '<div class="latest-blog-controls" hidden>'
+            '<button type="button" class="latest-blog-prev" aria-label="Bài viết trước" aria-controls="latest-blog-viewport">‹</button>'
+            '<button type="button" class="latest-blog-next" aria-label="Bài viết tiếp theo" aria-controls="latest-blog-viewport">›</button></div>'
+            '<div class="latest-blog-viewport" id="latest-blog-viewport" tabindex="0" aria-label="Danh sách bài viết mới">'
+            '<div class="latest-blog-track">' + cards + '</div></div></section>')
+
+
 for filename, title, seo_title, desc, key in pages:
     home = filename == 'index.html'
     updated_date = updated_dates[filename]
-    source_article = load_article(ROOT/'articles'/f'{article_docs[filename]}.docx', ASSETS, is_home=home, fallback_image=f'{key}.svg')
+    source_path = ROOT/'articles'/f'{article_docs[filename]}.docx'
+    if not source_path.is_file():
+        # Published pages remain usable when the private Word drafts are absent.
+        if not (ROOT / filename).is_file():
+            raise FileNotFoundError(source_path)
+        continue
+    source_article = load_article(source_path, ASSETS, is_home=home, fallback_image=f'{key}.svg')
     seo_title = source_article['title'] or seo_title
     desc = source_article['description'] or desc
     social_image = source_article['social_image']
     route = route_path_for_file(filename)
     crumb = '' if home else '<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">F8BET</a><span aria-hidden="true">›</span><span>'+escape(title)+'</span></nav>'
-    if filename in {'no-hu-than-tai.html', 'luat-choi-baccarat.html'}:
-        parent_slug = 'no-hu' if filename == 'no-hu-than-tai.html' else 'game-bai'
-        parent_title = 'Nổ Hũ F8BET' if filename == 'no-hu-than-tai.html' else 'Game Bài F8BET'
+    if filename in {'no-hu-than-tai.html', 'luat-choi-baccarat.html', 'bao-mat-tai-khoan.html'}:
+        parent_slug, parent_title = {
+            'no-hu-than-tai.html': ('no-hu', 'Nổ Hũ F8BET'),
+            'luat-choi-baccarat.html': ('game-bai', 'Game Bài F8BET'),
+            'bao-mat-tai-khoan.html': ('huong-dan', 'Hướng Dẫn F8BET'),
+        }[filename]
         crumb = '<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/">F8BET</a><span aria-hidden="true">›</span><a href="/'+parent_slug+'/">'+parent_title+'</a><span aria-hidden="true">›</span><span>'+escape(title)+'</span></nav>'
     banner = '<div class="hero-banner"><img src="assets/f8bet-banner.webp" alt="Banner F8BET với nội dung Cao Thủ Săn Hũ và Bắn Cá Cực Khói" title="Banner khuyến mãi F8BET: Cao Thủ Săn Hũ, Bắn Cá Cực Khói" data-subject="Banner thương hiệu F8BET và trò chơi Bắn Cá, Săn Hũ"></div>' if home else ''
     banner_preload = '<link rel="preload" as="image" href="assets/f8bet-banner.webp" type="image/webp" fetchpriority="high">' if home else ''
@@ -483,7 +518,34 @@ for filename, title, seo_title, desc, key in pages:
     if filename == 'no-hu.html':
         content += '<section class="blog-post-links" aria-labelledby="no-hu-blog-title"><h2 id="no-hu-blog-title">Bài viết Nổ Hũ</h2><div class="blog-post-grid">'+render_blog_card(next(post for post in blog_posts if post['route'] == '/no-hu-than-tai/'), 'category')+'</div></section>'
     if filename == 'game-bai.html':
-        content += '<section class="blog-post-links" aria-labelledby="game-bai-blog-title"><h2 id="game-bai-blog-title">Bài viết Game Bài</h2><div class="blog-post-grid">'+render_blog_card(blog_posts[0], 'category')+'</div></section>'
+        content += '<section class="blog-post-links" aria-labelledby="game-bai-blog-title"><h2 id="game-bai-blog-title">Bài viết Game Bài</h2><div class="blog-post-grid">'+render_blog_card(next(post for post in blog_posts if post['route'] == '/luat-choi-baccarat/'), 'category')+'</div></section>'
+    if filename == 'huong-dan.html':
+        post = next(post for post in blog_posts if post['route'] == '/bao-mat-tai-khoan/')
+        content += '<section class="blog-post-links" aria-labelledby="huong-dan-blog-title"><h2 id="huong-dan-blog-title">Bài viết Hướng Dẫn</h2><div class="blog-post-grid">'+render_blog_card(post, 'category')+'</div></section>'
+    if filename == 'bao-mat-tai-khoan.html':
+        toc_items = []
+        used_ids = set()
+        def add_security_heading_id(match):
+            tag, label = match.groups()
+            text = faq_plain_text(label)
+            base = re.sub(r'[^a-z0-9]+', '-', normalize_slug(text)).strip('-') or 'section'
+            slug = base
+            suffix = 2
+            while slug in used_ids:
+                slug = f'{base}-{suffix}'
+                suffix += 1
+            used_ids.add(slug)
+            toc_items.append((tag, text, slug))
+            return f'<{tag} id="{slug}">{label}</{tag}>'
+        content = re.sub(r'<(h[23])>(.*?)</\1>', add_security_heading_id, content, flags=re.S)
+        rows = ''.join('<li class="blog-toc-'+('mainitem' if tag == 'h2' else 'subitem')+'"><a href="#'+slug+'">'+escape(label)+'</a></li>'
+                       for tag, label, slug in toc_items)
+        toc = '<details class="blog-toc"><summary>Mục lục bài viết</summary><nav aria-label="Mục lục bài viết"><ol>'+rows+'</ol></nav></details>'
+        first_section = re.search(r'<h2\b', content)
+        if first_section and rows:
+            content = content[:first_section.start()] + toc + content[first_section.start():]
+        # This referenced article is not part of the published page set.
+        content = re.sub(r'<a\b(?=[^>]*href="https://f8betgame\.co\.com/f8bet-khong-dang-nhap-duoc/")[^>]*>(.*?)</a>', r'\1', content, flags=re.S | re.I)
     # Keep any editorial update labels copied from DOCX in sync with this page's
     # configured date so there is only one published freshness date per page.
     content = re.sub(
@@ -500,6 +562,17 @@ for filename, title, seo_title, desc, key in pages:
     )
     update_stamp = f'<p class="page-updated"><time datetime="{updated_date}">Cập nhật lần cuối: {update_day}/{update_month}/{update_year}</time></p>'
     content = re.sub(r'(</h1>)', r'\1'+update_stamp, content, count=1)
+    if filename == 'bao-mat-tai-khoan.html':
+        # Keep the update date directly below H1, followed by the lead image.
+        lead_image = re.search(
+            r'<figure\b[^>]*>(?:(?!</figure>).)*?src="assets/01-bao-mat-tai-khoan/bao-mat-tai-khoan-1\.webp"(?:(?!</figure>).)*?</figure>',
+            content, flags=re.S,
+        )
+        if not lead_image:
+            raise ValueError('Security article lead image not found')
+        figure = lead_image.group(0).replace('loading="lazy"', 'loading="eager" fetchpriority="high"', 1)
+        content = content[:lead_image.start()] + content[lead_image.end():]
+        content = content.replace(update_stamp, update_stamp + figure, 1)
     if filename == 'no-hu-than-tai.html':
         blog_figures = [
             ('no-hu-than-tai-bieu-tuong.webp', 'Nổ Hũ Thần Tài với hình tượng Thần Tài và biểu tượng tài lộc', 'Nổ Hũ Thần Tài: Hình tượng Thần Tài và biểu tượng tài lộc', 'Hình ảnh Thần Tài và biểu tượng tài lộc trong bài blog Nổ Hũ Thần Tài'),
@@ -542,15 +615,12 @@ for filename, title, seo_title, desc, key in pages:
         for schema in schema_objects
     )
     canonical_url = f'https://f8betgame.co.com{route}'
-    if filename in {'no-hu-than-tai.html', 'luat-choi-baccarat.html'}:
-        recent_cards = ''.join(render_blog_card(post, 'recent') for post in blog_posts)
+    if filename in {'no-hu-than-tai.html', 'luat-choi-baccarat.html', 'bao-mat-tai-khoan.html'}:
+        recent_cards = ''.join(render_blog_card(post, 'recent', route) for post in blog_posts)
         page_content = '<div class="blog-detail-layout"><article class="blog-detail-card">'+crumb+'<div class="article-body">'+content+'</div></article><aside class="blog-recent"><h2>BÀI VIẾT MỚI</h2>'+recent_cards+'</aside></div>'
     else:
         page_content = '<div class="content-wrap">'+crumb+'<article class="article-card"><div class="article-body">'+content+'</div></article></div>'
-    latest_cards = ''.join(render_blog_card(post, 'latest') for post in blog_posts)
-    blog_carousel_markup = '<section class="latest-blog" aria-labelledby="latest-blog-title"><h2 id="latest-blog-title">Thông Tin Mới Cập Nhật</h2><div class="latest-blog-viewport"><div class="latest-blog-track">'+latest_cards+'</div></div></section>'
-    if not home:
-        blog_carousel_markup = ''
+    blog_carousel_markup = render_latest_blog() if home else ''
     html = f'''<!doctype html>
 <html lang="vi-VN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(seo_title)}</title><meta name="description" content="{escape(desc)}"><meta name="robots" content="follow, index, max-snippet:-1, max-video-preview:-1, max-image-preview:large"><link rel="canonical" href="{canonical_url}"><meta property="og:locale" content="vi_VN"><meta property="og:site_name" content="F8BET"><meta property="og:type" content="website"><meta property="og:title" content="{escape(seo_title)}"><meta property="og:description" content="{escape(desc)}"><meta property="og:url" content="{canonical_url}"><meta property="og:updated_time" content="{updated_date}"><meta property="og:image" content="https://f8betgame.co.com/assets/{social_image}"><meta property="og:image:secure_url" content="https://f8betgame.co.com/assets/{social_image}"><meta property="og:image:width" content="{social_width}"><meta property="og:image:height" content="{social_height}"><meta property="og:image:alt" content="{social_alt}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{escape(seo_title)}"><meta name="twitter:description" content="{escape(desc)}"><meta name="twitter:image" content="https://f8betgame.co.com/assets/{social_image}"><meta name="twitter:image:alt" content="{social_alt}"><meta name="theme-color" content="#bcecff"><link rel="icon" href="assets/favicon-48x48.webp" type="image/webp" sizes="48x48">{banner_preload}<link rel="stylesheet" href="assets/site.css">{schema_markup}</head><body>{header}<div class="header-spacer" aria-hidden="true"></div>{gift_markup}<main>{banner}{page_content}{category_markup if home else ''}</main>{blog_carousel_markup}{footer}{telegram_float}<button class="back-to-top" type="button" aria-label="Lên đầu trang" title="Lên đầu trang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6M12 8v12"/></svg></button><script src="assets/site.js" defer></script></body></html>'''
     html = html.replace('</head>', '<link rel="stylesheet" href="assets/article-unframed.css"><link rel="stylesheet" href="assets/header-theme.css">'+gift_styles+'<link rel="stylesheet" href="assets/heading-theme.css"><link rel="stylesheet" href="assets/faq-accordion.css"><link rel="stylesheet" href="assets/category-cards.css"><link rel="stylesheet" href="assets/telegram-contact.css"></head>')
@@ -573,6 +643,44 @@ for filename, title, seo_title, desc, key in pages:
             formatted_html,
         )
         route_page.write_text(route_html, encoding='utf-8')
+
+# Refresh shared blog listings on existing pages even when private drafts
+# are unavailable. Directory copies use paths relative to their own location.
+def refresh_existing_blog_listings():
+    latest = render_latest_blog()
+    guide_post = next(post for post in blog_posts if post['route'] == '/bao-mat-tai-khoan/')
+    guide_section = '<section class="blog-post-links" aria-labelledby="huong-dan-blog-title"><h2 id="huong-dan-blog-title">Bài viết Hướng Dẫn</h2><div class="blog-post-grid">' + render_blog_card(guide_post, 'category') + '</div></section>'
+    for slug in ('index', 'huong-dan', 'no-hu-than-tai', 'luat-choi-baccarat', 'bao-mat-tai-khoan'):
+        files = [(ROOT / (slug + '.html'), False)]
+        if slug != 'index':
+            files.append((ROOT / slug / 'index.html', True))
+        for path, nested in files:
+            html = path.read_text(encoding='utf-8')
+            if slug == 'index':
+                fragment = latest
+                pattern = r'<section\b[^>]*class="latest-blog"[^>]*>.*?</section>'
+                html, count = re.subn(pattern, lambda _: fragment, html, count=1, flags=re.S)
+                if not count:
+                    raise ValueError('Homepage blog section not found')
+            elif slug == 'huong-dan':
+                fragment = guide_section.replace('src="assets/', 'src="../assets/') if nested else guide_section
+                pattern = r'<section\b[^>]*aria-labelledby="huong-dan-blog-title"[^>]*>.*?</section>'
+                html, count = re.subn(pattern, lambda _: fragment, html, count=1, flags=re.S)
+                if not count:
+                    html, count = re.subn(r'(</div>\s*</article>)', lambda m: fragment + m.group(1), html, count=1)
+                if not count:
+                    raise ValueError('Guide article body not found')
+            else:
+                cards = ''.join(render_blog_card(post, 'recent', '/' + slug + '/') for post in blog_posts)
+                fragment = '<aside class="blog-recent"><h2>BÀI VIẾT MỚI</h2>' + cards + '</aside>'
+                if nested:
+                    fragment = fragment.replace('src="assets/', 'src="../assets/')
+                html, count = re.subn(r'<aside\b[^>]*class="blog-recent"[^>]*>.*?</aside>', lambda _: fragment, html, count=1, flags=re.S)
+                if not count:
+                    raise ValueError('Blog sidebar not found: ' + slug)
+            path.write_text(html, encoding='utf-8')
+
+refresh_existing_blog_listings()
 
 (ROOT/'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: https://f8betgame.co.com/sitemap.xml\n', encoding='utf-8')
 urls = [
